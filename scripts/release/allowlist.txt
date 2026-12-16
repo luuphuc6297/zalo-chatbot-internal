@@ -47,5 +47,6 @@ tools/zalo-agent/package.json
 tools/zalo-agent/package-lock.json
 tools/openmausbot/package.json
 tools/openmausbot/package-lock.json
+tools/openmausbot/theme/**
 install/**                            (except install/tests/**)
 docs/cai-dat-may-moi.md

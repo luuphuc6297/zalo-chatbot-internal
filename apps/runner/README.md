@@ -31,6 +31,7 @@ python3 -m unittest discover -s tests -t .
 | `runner/tools-schema.json` | fallback copy of the tools: the eight business tools of the direct engine plus `get_customer_profile`, which only the rooms tools server lists |
 | `runner/room_engine.py` | two-bot rooms engine: one room turn per job on the rooms platform, validation of the reply, fallback to the direct engine, observation loop |
 | `runner/room_setup.py` | `rooms-setup` (platform `config.json`, `rooms/credentials.json`) and the team file with the Vietnamese instructions of the two bots |
+| `runner/room_theme.py` | the thom house look of the rooms platform: checks `tools/openmausbot/theme` the way the platform does and installs it for `rooms-setup` (contracts 14.11) |
 | `runner/room_tools.py` | stdio MCP server started by the rooms platform; nine tools, each call checked against a per-turn ticket, then forwarded to `POST /runner/tools/:name` |
 
 ## Error kinds sent to `/fail`
@@ -97,8 +98,11 @@ file untouched when an existing `config.json` is not a JSON object, works offlin
   other instances and other MCP servers of an existing file are kept.
 - `$THOMHOUSE_BOT_HOME/rooms/credentials.json`: backend URL, runner id and token, read only by
   `room_tools.py`. The token is not in the platform config and not in a bot's environment.
+- `<OPENMAUSBOT_DATA_DIR>/themes/owner/thom-house/` and, when no look was chosen yet, `themes/owner/active.json`:
+  the thom house look (`runner/room_theme.py`, contracts 14.11); what it wrote is recorded in
+  `$THOMHOUSE_BOT_HOME/rooms/theme-installed.json`. A theme problem is reported in the summary, never an exit code.
 
-Files under `$THOMHOUSE_BOT_HOME/rooms`: `credentials.json`, `team.json`, `state.json` (what was applied),
+Files under `$THOMHOUSE_BOT_HOME/rooms`: `credentials.json`, `theme-installed.json`, `team.json`, `state.json` (what was applied),
 `tools.json` (the server's current tool definitions), `<cnv id>.json` (room map, removed by `forget`),
 `tickets/`, `work/lead` and `work/customer` (the bots' working folders; `work/lead/CLAUDE.md` holds the reply
 rules when they are longer than the platform's 24,000 byte limit for bot instructions).

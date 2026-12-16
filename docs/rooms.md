@@ -209,6 +209,18 @@ Với số điện thoại, script làm theo hai mức. Khi khách tự gửi s�
 
 Các kết quả lễ tân đã xác nhận hoặc đã bỏ được gom vào dòng Đã xử lý, mặc định thu gọn.
 
+## OpenMausBot trông thế nào?
+
+Từ ngày 16/12/2026, OpenMausBot trên máy Mac mở bằng giao diện thom house thay cho giao diện mặc định. Giao diện này lấy màu, font và hiệu ứng kính mờ từ trang landing page của thom house: nền ngọc trai ở chế độ Ngày, nền nâu đen ở chế độ Đêm, vàng kim cho điểm nhấn, chữ Cormorant Garamond cho tên bot và tiêu đề, chữ Montserrat cho nội dung, có đủ dấu tiếng Việt. Thanh bên, ô soạn tin, thanh đầu trang, menu và hộp thoại là các tấm kính mờ, có hạt như kính phun cát, nằm trên một nền nước: ánh sáng lăn tăn như dưới đáy hồ, trôi rất chậm dưới các tấm kính, ba dải sóng lượn ở chân khung chat, quầng sáng ấm như quầng đèn sau chữ THOM HOUSE ở quầy lễ tân, và các nếp rèm voan của mặt tiền kính. Giữa màn hình, chỗ đọc tin nhắn, mặt nước được làm êm hơn để chữ dễ đọc.
+
+Giao diện chỉ đổi cách OpenMausBot hiển thị trên máy Mac. Giao diện không đổi tin nhắn, không đổi cách hai bot làm việc, và khách không thấy giao diện này.
+
+- Lần đầu `scripts/start_local.sh` bật OpenMausBot sau bản cập nhật này, runner cài giao diện và, nếu anh chưa chọn giao diện nào trong Settings → Appearance của OpenMausBot, bật giao diện đó. Từ lần sau, runner không đổi lựa chọn của anh: nếu anh chọn giao diện khác, kể cả giao diện mặc định, lựa chọn đó được giữ. Nếu anh xóa giao diện thom house trong Settings, runner không cài lại.
+- Chế độ Ngày hay Đêm theo lựa chọn sáng/tối trong Settings của OpenMausBot (mặc định theo máy Mac).
+- Nếu anh sửa giao diện thom house trong Settings, các bản cập nhật sau giữ nguyên bản anh đã sửa.
+- Nếu máy bật giảm trong suốt (Reduce transparency), các tấm kính thành màu đặc và nền nước không hiện. Nếu máy bật giảm chuyển động (Reduce motion), mặt nước đứng yên và các hiệu ứng chuyển động tắt.
+- Nếu giao diện làm khó đọc hoặc che mất thứ anh cần: mở OpenMausBot với `?safe-look` ở cuối địa chỉ (ví dụ `http://127.0.0.1:8799/?safe-look`; chỉ có tác dụng trong tab đó), hoặc bấm Cmd+Option+Shift+R để về hẳn giao diện mặc định (OpenMausBot ghi nhớ lựa chọn này và runner không bật lại giao diện thom house).
+
 ## Phần nào chưa làm?
 
 - Lệnh dành cho người có nhãn Nhân viên, như `/tour`, `/tip` và `/lich-off`, chưa có. Tin bắt đầu bằng dấu `/` của người có nhãn Nhân viên được lưu như mọi tin khác.

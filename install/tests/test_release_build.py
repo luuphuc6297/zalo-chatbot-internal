@@ -68,7 +68,8 @@ class BuildTest(ReleaseTestCase):
                     "install/versions.json", "install/thomhouse.py", "install/denylist.txt", "install/bootstrap.sh",
                     "install/selfextract.sh.in", "install/thomhouse.sh.in", "install/trust/allowed_signers",
                     "install/lock/pnpm/package-lock.json", "scripts/start_local.sh", "apps/server/src/seed-data.ts",
-                    "docs/cai-dat-may-moi.md", "tools/zalo-agent/package-lock.json"):
+                    "docs/cai-dat-may-moi.md", "tools/zalo-agent/package-lock.json", "tools/openmausbot/theme/theme.json",
+                    "tools/openmausbot/theme/theme.css"):
             self.assertIn(rel, names)
         self.assertFalse(any(n.startswith("scripts/release/") for n in names))
         self.assertNotIn(TOKEN, res.stdout + res.stderr)

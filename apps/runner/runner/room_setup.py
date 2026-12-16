@@ -4,6 +4,8 @@
   <data dir>/config.json            one Claude instance per pool account plus the default `claude` instance,
                                     mcpServers.thom, features.claudeUserMcp false; unknown keys are kept; mode 0600
   <home>/rooms/credentials.json     API URL, runner id and token for room_tools.py; mode 0600
+  <data dir>/themes/owner/thom-house/   the thom house look of the platform's windows (room_theme.py, 14.11)
+  <home>/rooms/theme-installed.json      what room_theme.py last wrote there (sha256 of theme.json and of each asset)
 The team file (the two bots and one room) is built here by build_team() and applied by room_engine.py.
 
 The platform caps a bot's instructions (`soul`) at 24,000 bytes. When the server's cli_system_prompt plus the room
@@ -28,6 +30,7 @@ from typing import Any
 
 from .config import Config
 from .contract import TOOL_NAMES
+from .room_theme import install_theme
 
 LEAD_BOT = "Bot dịch vụ"
 CUSTOMER_BOT = "Bot khách hàng"
@@ -238,9 +241,11 @@ def run_setup(cfg: Config, accounts: list[dict[str, Any]]) -> dict[str, Any]:
     ensure_dirs(cfg)
     config_path = write_platform_config(cfg, accounts)
     credentials_path = write_credentials(cfg)
+    theme = install_theme(cfg)                          # never raises: a theme problem leaves the platform's own look
     labels = [a["label"] for a in accounts if isinstance(a, dict) and isinstance(a.get("label"), str) and a["label"]]
     return {"config": str(config_path), "credentials": str(credentials_path),
-            "instances": [instance_name(label) for label in labels] + ["claude"], "mcp_server": SERVER_NAME}
+            "instances": [instance_name(label) for label in labels] + ["claude"], "mcp_server": SERVER_NAME,
+            "theme": theme}
 
 
 # ---------------------------------------------------------------- team file
