@@ -170,7 +170,7 @@ body {
   --th-frost-float: blur(var(--th-blur-float)) saturate(150%) brightness(1.05);
   /* Ngày (light): pearl frost, a lit top edge, a kim hairline */
   --th-glass: color-mix(in srgb, var(--color-card) 54%, transparent);
-  --th-glass-hover: color-mix(in srgb, var(--color-card) 72%, transparent);
+  --th-glass-hover: color-mix(in srgb, var(--color-raised-hover) 80%, transparent);
   --th-glass-text: color-mix(in srgb, var(--color-card) 78%, transparent);
   --th-glass-float: color-mix(in srgb, var(--color-menu) 80%, transparent);
   --th-pane: color-mix(in srgb, var(--color-card) 34%, transparent);
@@ -330,9 +330,10 @@ aside[role="dialog"][aria-labelledby="bot-settings-title"] {
 /* The bot's profile panel: its sticky tab row drops its solid band and frosts what scrolls under it instead, its
    cards become the transcript's glass, and its round buttons the header's. */
 aside[role="dialog"][aria-labelledby="bot-settings-title"] [role="tablist"] {
-  background: transparent !important;
+  background: var(--th-etch) !important;
   -webkit-backdrop-filter: blur(var(--th-blur));
   backdrop-filter: blur(var(--th-blur));
+  box-shadow: inset 1px 0 0 var(--th-rim-strong), inset 2px 0 0 var(--th-spec-soft);
 }
 aside[role="dialog"][aria-labelledby="bot-settings-title"] [role="tablist"]::after { content: none; }
 [data-panel-card-surface] {
@@ -431,9 +432,9 @@ aside[role="dialog"][aria-labelledby="bot-settings-title"] [role="tablist"]::aft
   box-shadow: var(--th-lit), inset 0 0 0 1px var(--th-rim), var(--th-shade) !important;
   transition: background-color var(--th-calm) var(--th-ease-out), box-shadow var(--th-calm) var(--th-ease-out);
 }
-:is([data-chathead-pill], [data-chathead-controls] > button, [data-sidebar-top-buttons] button:not([data-keep-open], [role="menu"] *)):hover {
+:is([data-chathead-pill], [data-chathead-controls] > button, [data-sidebar-search-pill], [data-sidebar-top-buttons] button:not([data-keep-open], [role="menu"] *)):hover {
   background: var(--th-etch), var(--th-sheen), var(--th-glass-hover) !important;
-  box-shadow: var(--th-lit), inset 0 0 0 1px var(--th-rim-strong), var(--th-shade) !important;
+  box-shadow: var(--th-edge), inset 0 0 0 1px var(--th-kim-line), var(--th-shade-float) !important;
 }
 /* The bot's name in the header pill: the display face, a size up, as names are set on the landing page. */
 [data-chathead-pill] [dir="auto"] {
@@ -497,6 +498,7 @@ aside[role="dialog"][aria-labelledby="bot-settings-title"] [role="tablist"]::aft
   box-shadow: var(--th-lit), var(--th-edge-glow), var(--th-shade-float) !important;
 }
 :is([role="menu"], [data-look="menu"]) [role="menuitem"] { border-radius: 10px; }
+:is([role="menu"], [data-look="menu"]) :is([role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]):focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 /* Separators: a kim thread that fades out at both ends. */
 :is([role="menu"], [data-look="menu"]) [role="separator"] {
   background: linear-gradient(90deg, transparent, var(--th-rim-strong) 18%, var(--th-rim-strong) 82%, transparent) !important;
@@ -506,6 +508,14 @@ aside[role="dialog"][aria-labelledby="bot-settings-title"] [role="tablist"]::aft
   background: var(--th-etch), var(--th-sheen), var(--th-glass-float) !important;
   -webkit-backdrop-filter: var(--th-frost-float) !important;
   backdrop-filter: var(--th-frost-float) !important;
+  border-color: var(--th-rim-strong) !important;
+  box-shadow: var(--th-lit), var(--th-edge-glow), var(--th-shade-float) !important;
+}
+/* Notice cards (news from the app) float too: the same glass as menus. */
+:is(aside[data-notice], [data-notice-toast]) {
+  background: var(--th-etch), var(--th-sheen), var(--th-glass-float) !important;
+  -webkit-backdrop-filter: var(--th-frost-float);
+  backdrop-filter: var(--th-frost-float);
   border-color: var(--th-rim-strong) !important;
   box-shadow: var(--th-lit), var(--th-edge-glow), var(--th-shade-float) !important;
 }
@@ -597,12 +607,11 @@ body {
     radial-gradient(26% 150% at 92% 100%, var(--th-disperse), transparent 70%),
     linear-gradient(180deg, var(--th-rim-top) 0%, var(--th-kim-line) 40%, var(--th-rim) 100%);
 }
-/* Focus (the composer's usual state: it autofocuses): thach anh that fades toward the foot, not a full pink ring. */
+/* Focus (the composer's usual state: it autofocuses): a clear 2px thạch anh rim all round (>= 3:1 against what
+   is beside it), the glass's soft glow outside it. */
 [data-look="composer"]:focus-within::after {
-  padding: 1.5px;
-  background:
-    radial-gradient(34% 170% at 18% 0%, var(--th-spec), transparent 72%),
-    linear-gradient(180deg, color-mix(in srgb, var(--color-focus) 92%, transparent) 0%, color-mix(in srgb, var(--color-focus) 84%, transparent) 55%, color-mix(in srgb, var(--color-focus) 62%, transparent) 100%);
+  padding: 2px;
+  background: var(--color-focus);
 }
 /* The kim disc becomes a kim drop: light enters at the top and gathers at the foot. */
 [data-composer-send]:not(:disabled) {
@@ -671,12 +680,11 @@ body {
   }
   [data-look="composer"]:focus-within > div:has(> [data-composer-row]) { box-shadow: var(--th-shade), 0 0 26px -8px var(--th-focus-glow) !important; }
   [data-look="composer"]:focus-within > div:has(> [data-composer-row])::after {
-    padding: 1.5px;
-    background:
-      radial-gradient(40% 170% at 12% 0%, var(--th-spec), transparent 72%),
-      linear-gradient(180deg, color-mix(in srgb, var(--color-focus) 92%, transparent) 0%, color-mix(in srgb, var(--color-focus) 84%, transparent) 55%, color-mix(in srgb, var(--color-focus) 62%, transparent) 100%);
+    padding: 2px;
+    background: var(--color-focus);
   }
   [data-look="sidebar"] { --th-pane: color-mix(in srgb, var(--color-panel) 80%, transparent); }
+  [data-look="sidebar"]::after { display: none; }
 }
 
 /* ---------------------------------------------------------------- states (usability judge) */
@@ -689,23 +697,25 @@ body {
 }
 /* The sidebar search field is borderless inside its pill: show keyboard focus on the pill. */
 [data-look="sidebar"] [data-sidebar-search-pill][data-sidebar-search-pill]:focus-within {
-  box-shadow: var(--th-lit), inset 0 0 0 1.5px var(--color-focus), var(--th-shade) !important;
+  box-shadow: var(--th-edge), var(--th-shade) !important;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
 }
 /* The open bot's tile still answers the pointer. */
-[data-look="sidebar-bot"][aria-current="page"]:hover { background: var(--th-sheen), color-mix(in srgb, var(--color-raised) 86%, transparent) !important; }
+[data-look="sidebar-bot"][aria-current="page"]:hover { background: var(--th-sheen), color-mix(in srgb, var(--color-raised) 86%, transparent) !important; box-shadow: var(--th-lit), inset 0 0 0 1.5px var(--color-accent-border), 0 10px 22px -12px rgb(74 52 28 / 0.5); }
 
 /* ---------------------------------------------------------------- water: the nước of the landing page
    Light on the floor of still water (caustics) under all the glass: two layers of the same seamless tile, at two
    sizes, sliding past each other, so the light shimmers the way it does on a pool floor; and three bands of water
    drifting along the foot of the chat, under the composer's glass. Only transform moves, slowly and in small steps
-   (6 a second), so the glass above them frosts again 6 times a second instead of 60. Calm by default: the light is
+   (3 a second, about 1 px each), so the glass above them frosts again 3 times a second instead of 60. Calm by default: the light is
    faint, the drift takes minutes, and it stands still for anyone who asked for less motion. */
 
 body {
-  --th-water: url("/api/theme-assets/thom-house/water-light.webp");
+  --th-water: url("/api/theme-assets/thom-house/water-warm.webp");
   --th-waves: url("/api/theme-assets/thom-house/waves-pearl.svg");
-  --th-water-a: 0.62;
-  --th-water-b: 0.40;
+  --th-water-a: 0.34;
+  --th-water-b: 0.22;
   --th-waves-o: 1;
   --th-still: 30%;          /* the water is quieter behind the column of messages */
 }
@@ -738,14 +748,14 @@ body {
   inset: -512px;
   background-size: 512px 512px;
   opacity: var(--th-water-a);
-  animation: th-drift-a 170s steps(1020) infinite;
+  animation: th-drift-a 170s steps(510) infinite;
 }
 [data-look="app"]::after {
   inset: -768px;
   background-size: 768px 768px;
   background-position: 211px 97px;
   opacity: var(--th-water-b);
-  animation: th-drift-b 230s steps(1380) infinite;
+  animation: th-drift-b 230s steps(690) infinite;
 }
 /* The bands of water along the foot of the chat, behind the composer. */
 [data-look="chat-backdrop"]::after {
@@ -758,7 +768,7 @@ body {
   pointer-events: none;
   background: var(--th-waves) 0 100% / 1408px 240px repeat-x;
   opacity: var(--th-waves-o);
-  animation: th-flow 150s steps(900) infinite;
+  animation: th-flow 150s steps(450) infinite;
 }
 @media (max-width: 767.98px) {
   [data-look="chat-backdrop"]::after { height: 180px; background-size: 1056px 180px; right: -1056px; animation-name: th-flow-phone; }
@@ -857,14 +867,24 @@ body {
    it): the water stands still. */
 @media (prefers-reduced-transparency: reduce) {
   [data-look="app"]::before, [data-look="app"]::after, [data-look="chat-backdrop"]::after { display: none; }
+  :is([data-chathead-pill], [data-chathead-controls] > button, [data-testid="chat-more"], [data-sidebar-search-pill], [data-sidebar-top-buttons] button:not([data-keep-open], [role="menu"] *), [data-look="app"] > div > button[aria-expanded], [data-panel-gear], [data-panel-close], span[data-panel-more]):is(:hover, :focus-within) { background: var(--color-raised-hover) !important; }
+  :is(aside[data-notice], [data-notice-toast]) { background: var(--color-menu) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
   [data-look="composer"] [data-call-button="composer"] { background: var(--color-composer) !important; }
   [data-look="sidebar-bot"][aria-current="page"]:hover { background: var(--color-raised) !important; }
 }
 @media (forced-colors: active) {
   [data-look="app"]::before, [data-look="app"]::after, [data-look="chat-backdrop"]::after { display: none; }
+  :is([data-chathead-pill], [data-chathead-controls] > button, [data-testid="chat-more"], [data-sidebar-search-pill], [data-sidebar-top-buttons] button:not([data-keep-open], [role="menu"] *), [data-look="app"] > div > button[aria-expanded], [data-panel-gear], [data-panel-close], span[data-panel-more]):is(:hover, :focus-within) { background: Canvas !important; }
+  aside[role="dialog"][aria-labelledby="bot-settings-title"] [role="tablist"] { background: Canvas !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :is(aside[data-notice], [data-notice-toast]) { background: Canvas !important; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none !important; }
+  [data-look="composer"] { outline: 1px solid CanvasText; outline-offset: -1px; }
   [data-look="sidebar"] [data-sidebar-search-pill]:focus-within { outline: 2px solid Highlight; outline-offset: 1px; }
   [data-look="composer"] [data-call-button="composer"] { background: Canvas !important; color: ButtonText !important; box-shadow: none !important; outline: 1px solid ButtonText; }
 }
 :root[data-software-rendering] [data-look="app"]::before,
 :root[data-software-rendering] [data-look="app"]::after,
 :root[data-software-rendering] [data-look="chat-backdrop"]::after { animation: none !important; }
+@media (forced-colors: active) and (max-width: 767.98px) {
+  [data-look="composer"] { outline: 0; }
+  [data-look="composer"] > div:has(> [data-composer-row]) { outline: 1px solid CanvasText; outline-offset: -1px; }
+}

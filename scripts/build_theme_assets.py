@@ -3,8 +3,8 @@
   python3 -I scripts/build_theme_assets.py
 
 Writes, deterministically:
-  water-light.webp  light on the bottom of still water (caustics), a seamless 512px tile with alpha, pearl-white
-  water-warm.webp   the same light, warm kim gold, for the night look
+  water-warm.webp   light on the bottom of still water (caustics), warm kim gold, a seamless 512px tile with alpha;
+                    both looks use it, at their own strength
   waves-pearl.svg   three bands of water at the foot of the window (day), seamless across 1408px
   waves-night.svg   the same bands, warm light on dark water (night)
 
@@ -84,12 +84,12 @@ def waves_svg(colour: str, strengths: tuple[float, float, float], crest: str, cr
 def main() -> int:
     ASSETS.mkdir(parents=True, exist_ok=True)
     light = caustic()
-    tile(light, (255, 255, 255), 0.85, 1.1).save(ASSETS / "water-light.webp", "WEBP", quality=88, method=6)
     tile(light, (236, 205, 150), 0.80, 1.1).save(ASSETS / "water-warm.webp", "WEBP", quality=88, method=6)
     (ASSETS / "waves-pearl.svg").write_text(waves_svg("#ffffff", (0.55, 0.42, 0.34), "#ffffff", 0.8), encoding="utf-8")
     (ASSETS / "waves-night.svg").write_text(waves_svg("#e8c99a", (0.10, 0.08, 0.065), "#f0d6a8", 0.22), encoding="utf-8")
     (ASSETS / "waves.svg").unlink(missing_ok=True)
-    for name in ("water-light.webp", "water-warm.webp", "waves-pearl.svg", "waves-night.svg"):
+    (ASSETS / "water-light.webp").unlink(missing_ok=True)
+    for name in ("water-warm.webp", "waves-pearl.svg", "waves-night.svg"):
         print(name, (ASSETS / name).stat().st_size)
     return 0
 
