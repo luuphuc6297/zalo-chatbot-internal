@@ -1,6 +1,7 @@
 """Two-bot rooms engine (docs/contracts.md 14.8): stub backend + fake rooms platform CLI (tests/fake_bin/openmausbot)
 + fake `claude` for the fallback to the direct engine. All names, phone numbers and texts are synthetic."""
 
+import hashlib
 import json
 import os
 import re
@@ -222,8 +223,9 @@ class RoomTurnTest(RoomsCase):
         self.assertEqual(r.run_once()["outcome"], "draft")
 
         self.assertEqual(self.commands(), ["team", "channels", "send", "send", "wait"])
-        self.assertEqual(self.send_ids(), ["thom-seed-cnv_abc", TURN_SEND_ID])
         seed = self.platform_calls("send")[0]["stdin"]
+        self.assertEqual(self.send_ids(), [send_id("seed", cid, seed), TURN_SEND_ID])
+        self.assertRegex(self.send_ids()[0], r"^thom-seed-cnv_abc-[0-9a-f]{12}$")
         self.assertEqual(seed.split("\n"), [
             SEED_HEADER,
             "[Khách 06/11 10:33] hôm qua chị có hỏi giá gội đầu",
@@ -807,6 +809,59 @@ class RoomFallbackTest(RoomsCase):
         self.assertEqual(self.backend.find("/runner/jobs/job_2/draft")[0]["body"]["session_id"], "room.cnv_abc")
         self.assertEqual(self.read("cnv_abc.json")["channel_id"], "ch_1")
 
+    def test_a_room_forgotten_after_a_failed_send_is_seeded_again_and_answers_in_the_room(self):
+        # A failed send deletes the room map, so the next turn seeds the room again, with the history that grew in
+        # between. The platform refuses a reused send id whose text differs (exit 6): with one fixed seed id per
+        # conversation, every later turn of the conversation fell back to the direct engine.
+        cid = "cnv_abc"
+
+        def job(job_id: str, message_id: str, text: str, session_id: str) -> dict:
+            j = make_job(job_id=job_id, session_id=session_id, texts=(text,))
+            j["new_customer_messages"][0]["message_id"] = message_id
+            return j
+
+        self.backend.feed_seed[cid] = [feed_row("m_old1", "hôm qua chị có hỏi giá gội đầu", at=1762400000000),
+                                       feed_row("msg_0", QUESTION, seq=2)]
+        r = self.runner()
+        self.backend.jobs.append(make_job())
+        self.assertEqual(r.run_once()["outcome"], "draft")
+        first_seed = self.send_ids()[0]
+        self.assertRegex(first_seed, r"^thom-seed-cnv_abc-[0-9a-f]{12}$")
+
+        # the turn message of the next turn fails: the room map goes and the direct engine answers
+        self.set_platform(fail={"send": 1})
+        self.backend.jobs.append(job("job_2", "msg_2", "mai 3h được không em", "room.cnv_abc"))
+        with self.assertLogs("runner.rooms", level="WARNING") as logs:
+            self.assertEqual(r.run_once()["outcome"], "draft")
+        self.assertIn("(send_exit_1, internal); fallback=claude", "\n".join(logs.output))
+        self.assertFalse((self.rooms() / f"{cid}.json").exists())
+        self.assertEqual(len(self.claude_calls()), 1)
+        direct_session = self.backend.find("/runner/jobs/job_2/draft")[0]["body"]["session_id"]
+
+        # the platform works again and the history grew: the room is seeded again under a new send id and answers
+        self.set_platform()
+        self.backend.feed_seed[cid] += [feed_row("m_b1", DEFAULT_REPLY, source="bot", seq=3),
+                                        feed_row("msg_2", "mai 3h được không em", seq=4),
+                                        feed_row("m_b2", CLAUDE_REPLY, source="bot", seq=5),
+                                        feed_row("msg_3", "dạ vâng", seq=6)]
+        self.backend.jobs.append(job("job_3", "msg_3", "dạ vâng", direct_session))
+        sends_before = len(self.send_ids())
+        self.assertEqual(r.run_once()["outcome"], "draft")
+        self.assertEqual(len(self.claude_calls()), 1)                           # no second fallback
+        second_seed, turn = self.send_ids()[sends_before:]
+        self.assertRegex(second_seed, r"^thom-seed-cnv_abc-[0-9a-f]{12}$")
+        self.assertNotEqual(second_seed, first_seed)
+        self.assertEqual(turn, "thom-turn-job_3-a1")
+        seed = self.platform_calls("send")[sends_before]["stdin"].split("\n")
+        self.assertEqual(seed[0], SEED_HEADER)
+        self.assertIn("[Bot 07/11 14:20] Dạ em chào anh/chị ạ.", seed)
+        self.assertNotIn("dạ vâng", "\n".join(seed))                            # the new message is the turn's
+        body = self.backend.find("/runner/jobs/job_3/draft")[0]["body"]
+        self.assertEqual((body["text"], body["session_id"]), (DEFAULT_REPLY, "room.cnv_abc"))
+        self.assertEqual(self.read(f"{cid}.json")["seeded"], True)
+        self.assertEqual(self.platform_state()["applies"], 2)
+        self.assertEqual(self.tickets(), [])
+
     def test_wait_without_a_reply_is_retried_then_falls_back(self):
         self.set_platform(mode="idle")
         self.seed_history("cnv_abc")
@@ -991,7 +1046,8 @@ class RoomObservationTest(RoomsCase):
                                                      "[Khách 07/11 14:20] cảm ơn em nhé ＠Bot dịch vụ",
                                                      "[Lễ tân 07/11 14:20] Dạ em cảm ơn chị ạ"])
         self.assertNotIn("@", send["stdin"])
-        self.assertRegex(self.send_ids()[0], r"^thom-obs-[0-9a-f]{40}$")
+        self.assertRegex(self.send_ids()[0], r"^thom-obs-[0-9a-f]{40}-[0-9a-f]{12}$")
+        self.assertTrue(self.send_ids()[0].endswith(hashlib.sha256(send["stdin"].encode("utf-8")).hexdigest()[:12]))
         self.assertEqual(self.bodies("/rooms/ack"), [{"conversation_id": "cnv_obs", "message_ids": ["m_o1", "m_o2"],
                                                      "room": {"channel_id": "ch_1"}}])
         state = self.platform_state()
@@ -1126,6 +1182,19 @@ class RoomTextTest(RoomsCase):
             self.assertRegex(sid, rf"^thom-{kind}-[0-9a-f]{{40}}$")
             self.assertEqual(sid, send_id(kind, key))
         self.assertNotEqual(send_id("turn", "j" * 100), send_id("turn", "j" * 101))
+        # with its text: a new text gets a new id (the platform refuses a reused id whose text differs), the same
+        # text the same id (an exact retry posts once), also when the key is too long to be kept as it is
+        one, two = "Bối cảnh: một", "Bối cảnh: hai"
+        self.assertEqual(send_id("seed", "cnv_abc", one),
+                         "thom-seed-cnv_abc-" + hashlib.sha256(one.encode("utf-8")).hexdigest()[:12])
+        for key in ("cnv_abc", "c" * 80, ""):
+            sid = send_id("seed", key, one)
+            self.assertRegex(sid, r"^[A-Za-z0-9_-]{16,80}$")
+            self.assertEqual(sid, send_id("seed", key, one))
+            self.assertNotEqual(sid, send_id("seed", key, two))
+            self.assertNotEqual(sid, send_id("seed", key))
+        self.assertRegex(send_id("seed", "c" * 80, one), r"^thom-seed-[0-9a-f]{40}$")
+        self.assertRegex(send_id("obs", "f" * 40, one), r"^thom-obs-f{40}-[0-9a-f]{12}$")
 
     def test_cli_output_is_parsed_defensively(self):
         self.assertEqual(parse_json('{"a": 1}'), {"a": 1})
@@ -1189,6 +1258,23 @@ class PlatformCliTest(RoomsCase):
         self.assertEqual([c["argv"] for c in calls], [["channels", "--json"],
                                                       ["send", "--channel", "ch_404", "-", "--json"]])
         self.assertEqual([c["stdin"] for c in calls], ["", "xin chào"])
+
+    def test_a_send_id_belongs_to_the_text_it_was_first_sent_with(self):
+        # The fake behaves as the real platform: an exact retry answers the first result and posts nothing, another
+        # text under the same send id is refused with exit 6.
+        (self.platform_dir / "fake-state.json").write_text(json.dumps(
+            {"channels": {"zalo-cnv_abc": {"id": "ch_1", "members": [], "responder": "mentions"}},
+             "messages": {"ch_1": []}, "sends": {}, "jobs": {}, "clock": 0}), encoding="utf-8")
+        cli = PlatformCli(self.rooms_config())
+        args = ["send", "--channel", "ch_1", "-", "--send-id", "thom-seed-cnv_abc-0123456789ab"]
+        first = cli.run(args, stdin_text="Bối cảnh: một")
+        self.assertEqual((first.rc, first.data["success"]), (0, True))
+        again = cli.run(args, stdin_text="Bối cảnh: một")
+        self.assertEqual((again.rc, again.data), (0, first.data))
+        other = cli.run(args, stdin_text="Bối cảnh: hai")
+        self.assertEqual((other.rc, other.data),
+                         (6, {"success": False, "error": "sendId already belongs to another message"}))
+        self.assertEqual([m["text"] for m in self.platform_state()["messages"]["ch_1"]], ["Bối cảnh: một"])
 
 
 if __name__ == "__main__":
