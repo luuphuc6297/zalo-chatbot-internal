@@ -137,8 +137,17 @@ def row_line(row: dict[str, Any]) -> str:
     return f"[{label} {row_time(row.get('at'))}] {text}"
 
 
-def send_id(kind: str, key: str) -> str:
-    """Idempotency key of a room message: 16 to 80 characters of letters, digits, `-` and `_`."""
+def send_id(kind: str, key: str, text: str | None = None) -> str:
+    """Idempotency key of a room message: 16 to 80 characters of letters, digits, `-` and `_`.
+
+    The platform keeps a send id with the text it first accepted: the same id with the same text answers that first
+    result and posts nothing, the same id with another text is refused ("sendId already belongs to another message",
+    exit 6). A message whose text can change between two sends under the same key (the seed after a forgotten room
+    map, an observation retried on another day) passes `text`: the first 12 hex characters of its sha256 join the
+    key, so a new text gets a new id while an exact retry still posts once. The turn message passes none: its key is
+    one claim (the attempt counts claims) and a claim sends it at most once."""
+    if text is not None:
+        key = f"{key}-{hashlib.sha256(text.encode('utf-8')).hexdigest()[:12]}"
     sid = f"thom-{kind}-{key}"
     if SEND_ID_RE.match(sid):
         return sid
@@ -538,7 +547,7 @@ class RoomEngine:
         rows = [r for r in seed_rows if r["message_id"] not in skip]
         if rows:
             text = SEED_HEADER + "\n" + "\n".join(row_line(r) for r in rows)
-            self._send(cid, room, text, send_id("seed", cid), handle, deadline)
+            self._send(cid, room, text, send_id("seed", cid, text), handle, deadline)
             self.api.rooms_ack(cid, [r["message_id"] for r in rows], room["channel_id"])
         room["seeded"] = True
         setup.write_json(self.cfg.rooms_dir / f"{cid}.json", room)
@@ -775,6 +784,6 @@ class RoomEngine:
         ids = [r["message_id"] for r in rows]
         text = OBSERVE_HEADER + "\n" + "\n".join(row_line(r) for r in rows)
         key = hashlib.sha256((cid + "\n" + "\n".join(ids)).encode("utf-8")).hexdigest()[:40]
-        self._send(cid, room, text, send_id("obs", key), None, deadline)
+        self._send(cid, room, text, send_id("obs", key, text), None, deadline)
         self.api.rooms_ack(cid, ids, room["channel_id"])
         return True

@@ -12,10 +12,12 @@ The runner calls the CLI with a minimal environment, so the behaviour file sits 
                                                    bot_customer); an existing record of bots.json keeps its id
      "skip_bots": ["Bot dịch vụ"]}                 bots `team apply` does not create (a platform that lost one)
 State (rooms, messages, send ids, room jobs, interrupts) is kept in $OMB_DATA_DIR/fake-state.json. As the platform,
-`team apply` keeps its bot records in $OMB_DATA_DIR/bots.json (an array of {id, name, title, section, chiefOfStaff,
-cwd}), and `bots` lists them. As the platform, the lead bot's room turn runs in $OMB_DATA_DIR/workspaces/<its id>:
-when its instructions say the reply rules are in the project file (they contain KHONG-CO-QUY-TAC) and that folder
-has no CLAUDE.md starting with the rules header, the lead answers KHONG-CO-QUY-TAC.
+a send id belongs to the text it was first accepted with: the same id with the same text answers the first result and
+posts nothing; the same id with another text is refused with exit 6 and "sendId already belongs to another message".
+As the platform, `team apply` keeps its bot records in $OMB_DATA_DIR/bots.json (an array of {id, name, title,
+section, chiefOfStaff, cwd}), and `bots` lists them. As the platform, the lead bot's room turn runs in
+$OMB_DATA_DIR/workspaces/<its id>: when its instructions say the reply rules are in the project file (they contain
+KHONG-CO-QUY-TAC) and that folder has no CLAUDE.md starting with the rules header, the lead answers KHONG-CO-QUY-TAC.
 
 Commands, each with --json:
   team apply FILE [--wait-idle D] [--dry-run]       creates the bots and the rooms of the file
@@ -25,10 +27,10 @@ Commands, each with --json:
   wait --channel ID [--for job] [--since MS] [--timeout D]
   interrupt --channel ID [--tree]
   messages --channel ID
-Exit codes as the real CLI: 0 done, 1 failed, 2 usage, 4 timeout. Every call is logged as one JSON line:
+Exit codes as the real CLI: 0 done, 1 failed, 2 usage, 4 timeout, 6 conflict. Every call is logged as one JSON line:
 {"argv", "stdin", "env_names", "path_first", "data_dir"}.
 """
-import fcntl, json, os, re, subprocess, sys, time
+import fcntl, hashlib, json, os, re, subprocess, sys, time
 from pathlib import Path
 
 LEAD, CUSTOMER = "Bot dịch vụ", "Bot khách hàng"
@@ -42,6 +44,7 @@ TICKET_RE = re.compile(r"\[phiếu: (tk_[0-9a-f]{32})\]")
 DURATION_RE = re.compile(r"^(\d+(?:\.\d+)?)(ms|s|m|h|d)?$")
 UNIT_S = {"ms": 0.001, "s": 1, "m": 60, "h": 3600, "d": 86400}
 FLAGS = ("--json", "--tree", "--dry-run")
+EXIT_CONFLICT = 6                                       # a reused send id whose text differs
 
 DATA = Path(os.environ["OMB_DATA_DIR"])
 cfg = json.loads((DATA / "fake-openmausbot.json").read_text(encoding="utf-8"))
@@ -271,8 +274,11 @@ def cmd_send(opts, pos):
     with State() as st:
         if ch not in st["messages"]:
             out({"success": False, "error": "channel not found"}, 1)
+        digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
         if sid and sid in st["sends"]:
-            out(st["sends"][sid])                       # same send id: same result, no second message
+            if st.setdefault("send_texts", {}).get(sid) != digest:
+                out({"success": False, "error": "sendId already belongs to another message"}, EXIT_CONFLICT)
+            out(st["sends"][sid])                       # same send id and text: same result, no second message
         at = tick(st)
         mid = "m_{}".format(at)
         st["messages"][ch].append({"id": mid, "at": at, "role": "user", "kind": "text", "text": text})
@@ -282,6 +288,7 @@ def cmd_send(opts, pos):
             st["jobs"][ch] = {"at": at, "taskId": result["taskId"], "ticket": m.group(1) if m else None}
         if sid:
             st["sends"][sid] = result
+            st.setdefault("send_texts", {})[sid] = digest
     out(result)
 
 
