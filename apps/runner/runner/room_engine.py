@@ -56,6 +56,7 @@ SOURCE_LABEL = {"customer": "Khách", "staff": "Lễ tân", "bot": "Bot", "serve
 HISTORY_SOURCES = ("customer", "bot", "staff", "server")
 CLI_PATH = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 CLI_ENV_KEEP = ("HOME", "USER", "LOGNAME", "SHELL", "LANG", "TMPDIR")
+PLATFORM_PORT = 8799                                   # scripts/start_local.sh ROOMS_PORT
 EXIT_TIMEOUT = 4                                       # platform CLI: the wait timed out
 SHORT_CALL_S = 20.0
 APPLY_CALL_S = 75.0
@@ -218,6 +219,8 @@ class PlatformCli:
         node_dir = self.cfg.openmausbot_node_dir
         env["PATH"] = f"{node_dir}{os.pathsep}{CLI_PATH}" if node_dir else CLI_PATH
         env["OMB_DATA_DIR"] = str(self.cfg.platform_data_dir)
+        # 0.1.208: without a port, the CLI first tries a server saved by `openmausbot login`; this pins the local one.
+        env["OMB_PORT"] = str(PLATFORM_PORT)
         return env
 
     def run(self, args: list[str], handle: CallHandle | None = None, timeout: float = SHORT_CALL_S,

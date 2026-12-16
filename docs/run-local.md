@@ -215,7 +215,7 @@ Từ 12/11/2026, mỗi hội thoại có thêm công tắc Tự động trả l�
 
 Phòng hai bot là cách soạn bản nháp thứ hai của runner, có từ 12/11/2026. Mỗi hội thoại Zalo cá nhân của một khách đã đồng ý trò chuyện với trợ lý AI có một phòng chat riêng trên OpenMausBot. Hai bot làm việc trong phòng đó: Bot dịch vụ viết câu trả lời, Bot khách hàng đọc hồ sơ khách. Runner kiểm câu trả lời rồi gửi về server như một bản nháp bình thường. `docs/rooms.md` giải thích hai bot biết gì và một lượt trả lời diễn ra thế nào.
 
-OpenMausBot là gói npm `openmausbot` bản 0.1.154, cài trong thư mục `tools/openmausbot` của dự án, không cài vào toàn máy. Các thông số anh cần biết:
+OpenMausBot là gói npm `openmausbot` bản 0.1.208 (từ 16/12/2026; trước đó là 0.1.154), cài trong thư mục `tools/openmausbot` của dự án, không cài vào toàn máy. Các thông số anh cần biết:
 
 | Mục | Giá trị |
 |---|---|

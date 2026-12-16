@@ -10,8 +10,9 @@ The platform caps a bot's instructions (`soul`) at 24,000 bytes. When the server
 rules is longer, the room rules stay in `soul` and the prompt goes to a CLAUDE.md that the Claude engine loads as
 project instructions. The platform runs a bot's room (channel) turn in <data dir>/workspaces/<botId>, not in the
 bot's configured folder (dist-server/index.js: folderToFollow returns bot.cwd only for the bot's own task folders;
-a room turn uses ensureWorkspace(bot.id)). So the same text is written twice: work/lead/CLAUDE.md for the bot's own
-threads and <data dir>/workspaces/<lead bot id>/CLAUDE.md for its room turns (write_workspace_rules).
+a room turn uses ensureWorkspace(bot.id), in a chunk file of dist-server/ since 0.1.208). So the same text is
+written twice: work/lead/CLAUDE.md for the bot's own threads and <data dir>/workspaces/<lead bot id>/CLAUDE.md for
+its room turns (write_workspace_rules).
 """
 
 from __future__ import annotations
