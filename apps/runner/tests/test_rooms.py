@@ -149,6 +149,7 @@ class RoomTurnTest(RoomsCase):
         self.assertEqual(len(calls), 4)
         for c in calls:
             self.assertIn("OMB_DATA_DIR", c["env_names"])
+            self.assertIn("OMB_PORT", c["env_names"])             # never a server saved by `openmausbot login`
             for name in c["env_names"]:
                 self.assertFalse(name.startswith(("CLAUDE", "ANTHROPIC", "RUNNER", "THOMHOUSE", "FAKE_")), name)
             self.assertEqual(c["path_first"], str(self.node_dir))

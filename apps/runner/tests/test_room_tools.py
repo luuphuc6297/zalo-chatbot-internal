@@ -306,7 +306,8 @@ class RoomsSetupCommandTest(RoomsTestCase):
         p = self.cli("rooms-setup")
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertEqual(json.loads(p.stdout), {"config": str(config_path), "credentials": str(self.credentials()),
-                                                "instances": ["thom-a", "thom-b", "claude"], "mcp_server": "thom"})
+                                                "instances": ["thom-a", "thom-b", "claude"], "mcp_server": "thom",
+                                                "theme": {"id": "thom-house", "state": "installed", "worn": True}})
         self.assertNotIn(TOKEN, p.stdout + p.stderr)
 
         conf = self.platform_config()
@@ -330,8 +331,12 @@ class RoomsSetupCommandTest(RoomsTestCase):
         self.assertEqual((mode(config_path), mode(self.credentials())), (0o600, 0o600))
         self.assertEqual((mode(self.home / "rooms"), mode(self.home / "rooms" / "tickets")), (0o700, 0o700))
         # atomic writes leave no temp file behind
-        self.assertEqual(sorted(x.name for x in self.platform_dir.iterdir()), ["config.json", "fake-openmausbot.json"])
-        self.assertEqual(sorted(x.name for x in (self.home / "rooms").iterdir()), ["credentials.json", "tickets", "work"])
+        self.assertEqual(sorted(x.name for x in self.platform_dir.iterdir()), ["config.json", "fake-openmausbot.json", "themes"])
+        self.assertEqual(sorted(x.name for x in (self.home / "rooms").iterdir()),
+                         ["credentials.json", "theme-installed.json", "tickets", "work"])
+        # the thom house look (14.11), worn on the first run
+        self.assertEqual(json.loads((self.platform_dir / "themes" / "owner" / "active.json").read_text()), {"id": "thom-house"})
+        self.assertTrue((self.platform_dir / "themes" / "owner" / "thom-house" / "theme.json").is_file())
         # offline: no call to the platform, to claude or to the server
         self.assertEqual((self.platform_calls(), self.claude_calls(), self.backend.requests), ([], [], []))
 
@@ -339,8 +344,10 @@ class RoomsSetupCommandTest(RoomsTestCase):
         self.assertEqual(self.cli("rooms-setup").returncode, 0)
         first = self.platform_config()
         self.assertEqual(sorted(first), ["features", "instances", "mcpServers"])        # no config.json before
-        self.assertEqual(self.cli("rooms-setup").returncode, 0)
+        again = self.cli("rooms-setup")
+        self.assertEqual(again.returncode, 0)
         self.assertEqual(self.platform_config(), first)
+        self.assertEqual(json.loads(again.stdout)["theme"], {"id": "thom-house", "state": "unchanged", "worn": True})
 
         accs = json.loads((self.home / "accounts.json").read_text())
         (self.home / "accounts.json").write_text(json.dumps([a for a in accs if a["label"] == "b"]))

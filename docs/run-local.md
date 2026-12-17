@@ -215,7 +215,7 @@ Từ 12/11/2026, mỗi hội thoại có thêm công tắc Tự động trả l�
 
 Phòng hai bot là cách soạn bản nháp thứ hai của runner, có từ 12/11/2026. Mỗi hội thoại Zalo cá nhân của một khách đã đồng ý trò chuyện với trợ lý AI có một phòng chat riêng trên OpenMausBot. Hai bot làm việc trong phòng đó: Bot dịch vụ viết câu trả lời, Bot khách hàng đọc hồ sơ khách. Runner kiểm câu trả lời rồi gửi về server như một bản nháp bình thường. `docs/rooms.md` giải thích hai bot biết gì và một lượt trả lời diễn ra thế nào.
 
-OpenMausBot là gói npm `openmausbot` bản 0.1.154, cài trong thư mục `tools/openmausbot` của dự án, không cài vào toàn máy. Các thông số anh cần biết:
+OpenMausBot là gói npm `openmausbot` bản 0.1.208 (từ 16/12/2026; trước đó là 0.1.154), cài trong thư mục `tools/openmausbot` của dự án, không cài vào toàn máy. Các thông số anh cần biết:
 
 | Mục | Giá trị |
 |---|---|
@@ -240,6 +240,8 @@ File log của OpenMausBot có mã ghép nối. Theo README của OpenMausBot, m
 6. Khi OpenMausBot đã chạy, runner nhận đúng thư mục Node, thư mục dữ liệu và đường dẫn OpenMausBot mà script vừa dùng.
 
 `scripts/stop_local.sh` dừng OpenMausBot sau runner và trước bridge. Lệnh `cd apps/zalo-bridge && python3 -m bridge.main doctor` có thêm dòng `room_platform`: dòng này báo OpenMausBot đã cài chưa, có Node 24 chưa, cổng 8799 có mở không và đã có file cấu hình chưa. Dòng này chỉ báo cảnh báo khi runner đang đặt `THOMHOUSE_DRAFT_ENGINE=rooms` mà thiếu một phần.
+
+Ở mục 3 của danh sách trên, `rooms-setup` cũng cài giao diện thom house cho OpenMausBot: ghi giao diện trong `tools/openmausbot/theme` (file `theme.css` được gộp vào `theme.json`; `OFL.txt` không được chép) vào `~/.thomhouse-bot/openmausbot/themes/owner/thom-house` và, nếu anh chưa chọn giao diện nào trong Settings → Appearance, chọn giao diện này cho các cửa sổ của OpenMausBot. Dòng kết quả của lệnh trong `runner.log` có thêm mục `theme` với `state` là `installed` (cài lần đầu), `updated` (có file của giao diện được ghi lại hoặc bỏ đi), `unchanged`, `kept` (anh đã sửa hoặc đã xóa giao diện trong Settings, hoặc runner mất file ghi nhớ `~/.thomhouse-bot/rooms/theme-installed.json`, nên runner giữ nguyên) hoặc `error` (kèm lý do; OpenMausBot vẫn chạy, với giao diện đang có: bản thom house cài trước đó nếu có, nếu không thì giao diện mặc định). Runner không bao giờ đổi lựa chọn giao diện anh đã chọn trong Settings → Appearance. Cửa sổ OpenMausBot đang mở chỉ đổi giao diện sau khi tải lại trang. `docs/rooms.md` mục "OpenMausBot trông thế nào?" tả giao diện và cách tắt.
 
 Sau mỗi lần thêm hoặc đổi tài khoản Claude của runner, anh chạy `scripts/stop_local.sh` rồi `scripts/start_local.sh`. Khi OpenMausBot đang chạy, `start_local.sh` không ghi lại cấu hình, và chưa biết OpenMausBot có tự đọc lại cấu hình hay không.
 

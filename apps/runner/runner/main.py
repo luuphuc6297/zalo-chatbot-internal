@@ -6,7 +6,8 @@
                                           to /runner/status; applies the desired account the server returns
   python3 -m runner.main forget <cnv_id>  delete this conversation's workdir and session files (data deletion)
   python3 -m runner.main rooms-setup      two-bot rooms: write the platform's config.json (one instance per pool
-                                          account, the "thom" tools server) and <home>/rooms/credentials.json.
+                                          account, the "thom" tools server), <home>/rooms/credentials.json and
+                                          the thom house theme (room_theme.py, contracts 14.11).
                                           Run it before the rooms platform starts; it contacts nothing.
 
 Output never contains message text or tokens.
